@@ -39,6 +39,26 @@ function zonedNow(reference: Date, timezone: string): ZonedNow {
   }
 }
 
+// Whole-day closures (holidays etc.) for every location. Dates are YYYY-MM-DD
+// in the location's own timezone. No online pickup orders are offered or
+// accepted for these days; the form falls through to the next open day.
+// Past dates are harmless but can be pruned.
+export const CLOSED_DATES: readonly string[] = ['2026-12-31', '2027-01-01']
+
+function zonedDateKey(date: Date, timezone: string): string {
+  // en-CA formats as YYYY-MM-DD
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
+
+function isClosedDate(date: Date, timezone: string): boolean {
+  return CLOSED_DATES.includes(zonedDateKey(date, timezone))
+}
+
 export interface PickupSlot {
   label: string
   iso: string
@@ -73,6 +93,16 @@ export const PICKUP_OPEN_BUFFER_MINUTES = 30
 // ever promised sooner than this. There is deliberately no "ASAP" option.
 export const MIN_PICKUP_LEAD_MINUTES = 15
 
+// Staff also need time to finish drinks before closing — the last bookable
+// pickup is this long before the store's real closing time. Displayed store
+// hours are unaffected; only online pickup times are trimmed.
+export const PICKUP_CLOSE_BUFFER_MINUTES = 15
+
+/** Latest minute-of-day an online pickup may be scheduled for (inclusive). */
+function lastPickupMinute(hours: DayHours): number {
+  return hours.closeMinutes - PICKUP_CLOSE_BUFFER_MINUTES
+}
+
 function slotLabel(dayStart: Date, minutes: number, timezone: string): { label: string; iso: string } {
   const date = new Date(dayStart.getTime() + minutes * 60_000)
   return {
@@ -89,14 +119,15 @@ export function getPickupAvailability(
   const now = zonedNow(reference, timezone)
   const today = HOURS[now.dayOfWeek]
 
-  if (today) {
+  if (today && !isClosedDate(reference, timezone)) {
     const orderingOpensAt = today.openMinutes + PICKUP_OPEN_BUFFER_MINUTES
-    if (now.minutesSinceMidnight >= orderingOpensAt && now.minutesSinceMidnight < today.closeMinutes) {
-      // Strictly before closing: isWithinBusinessHours rejects a pickup at
-      // exactly closeMinutes, so offering that offset here would push the
-      // customer into a 400 *after* they'd already entered their card.
+    const lastPickup = lastPickupMinute(today)
+    if (now.minutesSinceMidnight >= orderingOpensAt && now.minutesSinceMidnight < lastPickup) {
+      // Must use the exact same bound as isWithinBusinessHours (<= lastPickup)
+      // — offering an offset the server then rejects would push the customer
+      // into a 400 *after* they'd already entered their card.
       const validOffsetMinutes = OFFSET_OPTIONS.filter(
-        (m) => now.minutesSinceMidnight + m < today.closeMinutes
+        (m) => now.minutesSinceMidnight + m <= lastPickup
       )
       // Too late in the day for even the shortest offset — fall through to the
       // next-day picker instead of rendering an empty, unsubmittable form.
@@ -113,8 +144,12 @@ export function getPickupAvailability(
     const hours = HOURS[dayIndex]
     if (!hours) continue
 
+    // Midday of the candidate day avoids any DST edge when finding its date.
+    const middayOfCandidate = new Date(now.startOfDay.getTime() + (daysAhead * 24 + 12) * 60 * 60_000)
+    if (isClosedDate(middayOfCandidate, timezone)) continue
+
     // If checking today, only valid if we're before closing.
-    if (daysAhead === 0 && now.minutesSinceMidnight >= hours.closeMinutes) continue
+    if (daysAhead === 0 && now.minutesSinceMidnight >= lastPickupMinute(hours)) continue
 
     // A slot later today still has to be far enough out to actually make.
     const earliestToday =
@@ -122,7 +157,7 @@ export function getPickupAvailability(
 
     const dayStart = new Date(now.startOfDay.getTime() + daysAhead * 24 * 60 * 60_000)
     const slots: PickupSlot[] = []
-    for (let m = hours.openMinutes + PICKUP_OPEN_BUFFER_MINUTES; m < hours.closeMinutes; m += SLOT_INTERVAL_MINUTES) {
+    for (let m = hours.openMinutes + PICKUP_OPEN_BUFFER_MINUTES; m <= lastPickupMinute(hours); m += SLOT_INTERVAL_MINUTES) {
       if (m < earliestToday) continue
       slots.push(slotLabel(dayStart, m, timezone))
     }
@@ -144,7 +179,7 @@ export function getPickupAvailability(
     }
   }
 
-  // Should never happen (Mon–Sat all have hours) — fail safe with no slots.
+  // Should never happen (every location has open days) — fail safe with no slots.
   return { openNow: false, validOffsetMinutes: [] }
 }
 
@@ -155,8 +190,9 @@ export function isWithinBusinessHours(HOURS: Record<number, DayHours | null>, ti
   const zoned = zonedNow(date, timezone)
   const hours = HOURS[zoned.dayOfWeek]
   if (!hours) return false
+  if (isClosedDate(date, timezone)) return false
   return (
     zoned.minutesSinceMidnight >= hours.openMinutes + PICKUP_OPEN_BUFFER_MINUTES &&
-    zoned.minutesSinceMidnight < hours.closeMinutes
+    zoned.minutesSinceMidnight <= lastPickupMinute(hours)
   )
 }

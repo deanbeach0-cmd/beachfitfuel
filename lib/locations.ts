@@ -53,7 +53,7 @@ export const LOCATIONS: Record<LocationSlug, LocationConfig> = {
       3: { openMinutes: 360, closeMinutes: 990, label: 'Wednesday' },
       4: { openMinutes: 360, closeMinutes: 990, label: 'Thursday' },
       5: { openMinutes: 360, closeMinutes: 990, label: 'Friday' },
-      6: { openMinutes: 540, closeMinutes: 930, label: 'Saturday' }, // 9:00 AM – 3:30 PM
+      6: { openMinutes: 540, closeMinutes: 900, label: 'Saturday' }, // 9:00 AM – 3:00 PM
     },
   },
   'battle-creek': {
@@ -67,13 +67,13 @@ export const LOCATIONS: Record<LocationSlug, LocationConfig> = {
     phoneHref: 'tel:+12694561905',
     timezone: 'America/Detroit',
     hours: {
-      0: null,
-      1: { openMinutes: 360, closeMinutes: 990, label: 'Monday' },
-      2: { openMinutes: 360, closeMinutes: 990, label: 'Tuesday' },
-      3: { openMinutes: 360, closeMinutes: 990, label: 'Wednesday' },
-      4: { openMinutes: 360, closeMinutes: 990, label: 'Thursday' },
-      5: { openMinutes: 360, closeMinutes: 990, label: 'Friday' },
-      6: { openMinutes: 540, closeMinutes: 840, label: 'Saturday' }, // 9:00 AM – 2:00 PM
+      0: { openMinutes: 600, closeMinutes: 960, label: 'Sunday' }, // 10:00 AM – 4:00 PM
+      1: { openMinutes: 360, closeMinutes: 1050, label: 'Monday' }, // 6:00 AM – 5:30 PM
+      2: { openMinutes: 360, closeMinutes: 1050, label: 'Tuesday' },
+      3: { openMinutes: 360, closeMinutes: 1050, label: 'Wednesday' },
+      4: { openMinutes: 360, closeMinutes: 1050, label: 'Thursday' },
+      5: { openMinutes: 360, closeMinutes: 1050, label: 'Friday' },
+      6: { openMinutes: 540, closeMinutes: 960, label: 'Saturday' }, // 9:00 AM – 4:00 PM
     },
   },
 }

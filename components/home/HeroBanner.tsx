@@ -26,15 +26,13 @@ export function HeroBanner({ categories }: HeroBannerProps) {
 
       <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 flex flex-col items-center text-center gap-8">
 
-        {/* Logo — source PNG has a solid white background; multiply-blend it
-            away so only the dark mark shows against the hero background. */}
+        {/* Logo — transparent PNG, sits directly on the hero background. */}
         <Image
           src="/images/logo.png"
           alt="BeachFit Fuel"
           width={280}
           height={280}
           className="h-32 sm:h-40 md:h-48 w-auto object-contain"
-          style={{ mixBlendMode: 'multiply' }}
           priority
         />
 
