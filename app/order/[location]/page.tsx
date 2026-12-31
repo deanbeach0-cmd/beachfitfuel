@@ -3,6 +3,7 @@ import { MapPin, Phone, Clock } from 'lucide-react'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { PickupOrderForm } from '@/components/order/PickupOrderForm'
+import { ClosedTodayDialog } from '@/components/order/ClosedTodayDialog'
 import { getLocation, isLocationSlug, LOCATIONS, getDisplayHoursRows } from '@/lib/locations'
 import { getLocationHours } from '@/lib/location-hours'
 
@@ -32,6 +33,7 @@ export default async function LocationOrderPage({ params }: Props) {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: '#FFF8EE' }}>
+      <ClosedTodayDialog timezone={location.timezone} />
 
       {/* Header */}
       <div className="py-12 px-4" style={{ backgroundColor: '#FF7B9D' }}>

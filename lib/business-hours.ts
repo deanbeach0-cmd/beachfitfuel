@@ -55,7 +55,7 @@ function zonedDateKey(date: Date, timezone: string): string {
   }).format(date)
 }
 
-function isClosedDate(date: Date, timezone: string): boolean {
+export function isClosedDate(date: Date, timezone: string): boolean {
   return CLOSED_DATES.includes(zonedDateKey(date, timezone))
 }
 
